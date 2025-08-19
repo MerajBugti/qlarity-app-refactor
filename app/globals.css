@@ -1,0 +1,23 @@
+﻿@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { --bg: #f7f7fb; }
+html, body { height: 100%; }
+body { background: var(--bg); color: #0f172a; }
+.prose p { margin: 0.25rem 0; }
+.prose h3 { margin-top: 1rem; }
+
+/* simple flyer backgrounds for /auth slideshow */
+.flyer-card {
+  @apply relative rounded-xl overflow-hidden border shadow-sm flex flex-col justify-between p-6;
+  background: linear-gradient(135deg, #eef2ff, #f5f3ff);
+}
+.flyer-graph {
+  height: 160px;
+  background:
+    linear-gradient(transparent 39px, rgba(0,0,0,0.06) 40px),
+    linear-gradient(90deg, transparent 39px, rgba(0,0,0,0.04) 40px);
+  background-size: 100% 40px, 40px 100%;
+  border-radius: 0.75rem;
+}

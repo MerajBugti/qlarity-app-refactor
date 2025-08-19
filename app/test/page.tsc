@@ -1,0 +1,105 @@
+// app/tests/page.tsx
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+
+type StoredRun = {
+  id: string;
+  createdAt: number;
+  status: "suspended" | "completed";
+  ids: number[];
+  idx: number;
+  answers: number[];
+  mode: "tutor" | "timed";
+  secsLeft: number;
+  score?: { correct: number; total: number };
+};
+
+const readRuns = (): StoredRun[] => {
+  try { return JSON.parse(localStorage.getItem("qb_tests") || "[]"); } catch { return []; }
+};
+const writeRuns = (runs: StoredRun[]) => { try { localStorage.setItem("qb_tests", JSON.stringify(runs)); } catch {} };
+
+export default function PreviousTestsPage() {
+  const [runs, setRuns] = useState<StoredRun[]>([]);
+
+  useEffect(() => { setRuns(readRuns()); }, []);
+
+  const review = (r: StoredRun) => {
+    try {
+      localStorage.setItem("qb_last_ids", JSON.stringify(r.ids));
+      localStorage.setItem("qb_last_answers", JSON.stringify(r.answers));
+      localStorage.setItem("qb_timer_display", "--:--");
+    } catch {}
+    window.location.href = "/review";
+  };
+
+  const remove = (id: string) => {
+    const next = runs.filter((x) => x.id !== id);
+    writeRuns(next);
+    setRuns(next);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F4F7FB]">
+      <header className="px-4 py-3 bg-[#0E4B85] text-white flex items-center justify-between">
+        <h1 className="font-semibold">Previous Tests</h1>
+        <Link href="/" className="px-3 py-2 bg-white/10 hover:bg-white/20 rounded">Home</Link>
+      </header>
+
+      <main className="max-w-5xl mx-auto p-4">
+        {runs.length === 0 ? (
+          <div className="bg-white border rounded-md p-6 text-gray-600">No tests yet.</div>
+        ) : (
+          <div className="bg-white border rounded-md overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50 border-b">
+                <tr>
+                  <th className="text-left p-3">Date</th>
+                  <th className="text-left p-3">Questions</th>
+                  <th className="text-left p-3">Status</th>
+                  <th className="text-left p-3">Score</th>
+                  <th className="text-left p-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {runs.map((r) => {
+                  const dt = new Date(r.createdAt).toLocaleString();
+                  const qcount = r.ids.length;
+                  const score = r.status === "completed" ? `${r.score?.correct}/${r.score?.total}` : "—";
+                  return (
+                    <tr key={r.id} className="border-b last:border-0">
+                      <td className="p-3">{dt}</td>
+                      <td className="p-3">{qcount}</td>
+                      <td className="p-3 capitalize">{r.status}</td>
+                      <td className="p-3">{score}</td>
+                      <td className="p-3 flex gap-2">
+                        {r.status === "suspended" && (
+                          <Link
+                            href={`/test/run?ids=${r.ids.join(",")}&mode=${r.mode}&secs=${r.secsLeft}&resumeId=${r.id}`}
+                            className="px-3 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white"
+                          >
+                            Resume
+                          </Link>
+                        )}
+                        {r.status === "completed" && (
+                          <button onClick={() => review(r)} className="px-3 py-1 rounded bg-green-600 hover:bg-green-700 text-white">
+                            Review
+                          </button>
+                        )}
+                        <button onClick={() => remove(r.id)} className="px-3 py-1 rounded bg-gray-100 hover:bg-gray-200">
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
